@@ -28,13 +28,7 @@ export default defineConfig([
   eslintReact.configs.recommended,
   reactPerfPlugin.configs.flat['recommended'],
   {
-    plugins: { 'react-hooks': reactHooksPlugin },
-    settings: {
-      // version config for eslint-plugin-react
-      react: {
-        version: 'detect'
-      }
-    }
+    plugins: { 'react-hooks': reactHooksPlugin }
   },
   prettierRecommended,
   {
@@ -74,8 +68,6 @@ export default defineConfig([
       }
     },
     rules: {
-      'react/prop-types': 'off',
-      'react/display-name': 'off',
       'react-perf/jsx-no-new-object-as-prop': 'off',
       'react-perf/jsx-no-new-function-as-prop': 'off',
       'react-perf/jsx-no-new-array-as-prop': 'off',
