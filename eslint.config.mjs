@@ -1,12 +1,11 @@
 import eslint from '@eslint/js';
-import { defineConfig } from 'eslint/config';
+import { defineConfig, includeIgnoreFile } from 'eslint/config';
 
-import { includeIgnoreFile } from '@eslint/compat';
 import path from 'node:path';
 
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import reactPlugin from 'eslint-plugin-react';
+import eslintReact from '@eslint-react/eslint-plugin';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import reactPerfPlugin from 'eslint-plugin-react-perf';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
@@ -26,8 +25,7 @@ export default defineConfig([
   },
   eslint.configs.recommended,
   tseslint.configs.recommended,
-  reactPlugin.configs.flat.recommended,
-  reactPlugin.configs.flat['jsx-runtime'],
+  eslintReact.configs.recommended,
   reactPerfPlugin.configs.flat['recommended'],
   {
     plugins: { 'react-hooks': reactHooksPlugin },
@@ -50,10 +48,15 @@ export default defineConfig([
     },
     rules: {
       'no-console': 'error',
-      'react/prop-types': 'off',
       'prefer-object-spread': 'warn',
       'react-hooks/rules-of-hooks': 'error',
-      'react/jsx-no-constructed-context-values': 'error',
+      '@eslint-react/exhaustive-deps': 'off',
+      '@eslint-react/no-clone-element': 'off',
+      '@eslint-react/no-children-map': 'off',
+      '@eslint-react/no-context-provider': 'off',
+      '@eslint-react/set-state-in-effect': 'off',
+      '@eslint-react/no-use-context': 'off',
+      '@eslint-react/use-state': 'off',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/no-unused-vars': [
@@ -75,7 +78,8 @@ export default defineConfig([
       'react/display-name': 'off',
       'react-perf/jsx-no-new-object-as-prop': 'off',
       'react-perf/jsx-no-new-function-as-prop': 'off',
-      'react-perf/jsx-no-new-array-as-prop': 'off'
+      'react-perf/jsx-no-new-array-as-prop': 'off',
+      '@eslint-react/no-nested-component-definitions': 'off'
     }
   },
   {
