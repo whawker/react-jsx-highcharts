@@ -1,85 +1,69 @@
-import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
+import Highcharts from 'highcharts';
+import 'highcharts/modules/accessibility';
 
-import { createMockProvidedAxis } from '../../test-utils';
+import { HighchartsChart, HighchartsProvider } from '../../../src';
+import Axis from '../../../src/components/Axis';
+import ContextSpy from '../../ContextSpy';
+
 import AxisTitle from '../../../src/components/Axis/AxisTitle';
-import * as useAxis from '../../../src/components/UseAxis';
 
 describe('<Axis.Title />', () => {
-  let testContext;
-  let useAxisSpy;
-
+  let TestAxisTitle;
+  let axisRef;
   beforeEach(() => {
-    testContext = {};
+    axisRef = {
+      current: null
+    };
 
-    const { axisStubs, providedAxis } = createMockProvidedAxis({
-      id: 'myAxis',
-      type: 'yAxis'
-    });
-    testContext.axisStubs = axisStubs;
-    useAxisSpy = vi
-      .spyOn(useAxis, 'default')
-      .mockImplementation(() => providedAxis);
-  });
-
-  afterEach(() => {
-    useAxisSpy.mockRestore();
+    TestAxisTitle = ({ children, mountTitle = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <Axis id="myAxis" type="yAxis">
+            {mountTitle && <AxisTitle {...props}>{children}</AxisTitle>}
+            <ContextSpy axisRef={axisRef} />
+          </Axis>
+        </HighchartsChart>
+      </HighchartsProvider>
+    );
   });
 
   describe('when mounted', () => {
     it('sets the correct axis title', () => {
-      render(<AxisTitle>My Axis Title</AxisTitle>);
-      expect(testContext.axisStubs.setTitle).toHaveBeenCalledWith(
-        {
-          text: 'My Axis Title'
-        },
-        expect.any(Boolean)
-      );
+      render(<TestAxisTitle>My Axis Title</TestAxisTitle>);
+      expect(axisRef.current.object.options.title.text).toBe('My Axis Title');
     });
 
     it('should pass additional props too', () => {
-      render(<AxisTitle align="high">My Axis Title</AxisTitle>);
-      expect(testContext.axisStubs.setTitle).toHaveBeenCalledWith(
-        {
-          text: 'My Axis Title',
-          align: 'high'
-        },
-        expect.any(Boolean)
-      );
+      render(<TestAxisTitle align="high">My Axis Title</TestAxisTitle>);
+      expect(axisRef.current.object.options.title.text).toBe('My Axis Title');
+      expect(axisRef.current.object.options.title.align).toBe('high');
     });
   });
 
   describe('update', () => {
     it('should setTitle the correct axis title if the component props change', () => {
-      const wrapper = render(<AxisTitle>My Axis Title</AxisTitle>);
-      testContext.axisStubs.setTitle.mockClear();
+      const wrapper = render(<TestAxisTitle>My Axis Title</TestAxisTitle>);
 
       wrapper.rerender(
-        <AxisTitle axisId="myAxis" dimension="x">
+        <TestAxisTitle axisId="myAxis" dimension="x">
           New Title
-        </AxisTitle>
+        </TestAxisTitle>
       );
 
-      expect(testContext.axisStubs.setTitle).toHaveBeenCalledWith(
-        {
-          text: 'New Title',
-          dimension: 'x'
-        },
-        expect.any(Boolean)
-      );
+      expect(axisRef.current.object.options.title.text).toBe('New Title');
     });
   });
 
   describe('when unmounted', () => {
     it('removes the correct axis title (if the axis still exists)', () => {
-      const wrapper = render(<AxisTitle>My Axis Title</AxisTitle>);
-      wrapper.unmount();
-      expect(testContext.axisStubs.setTitle).toHaveBeenCalledWith(
-        {
-          text: null
-        },
-        expect.any(Boolean)
+      const wrapper = render(<TestAxisTitle>My Axis Title</TestAxisTitle>);
+      wrapper.rerender(
+        <TestAxisTitle mountTitle={false}>My Axis Title</TestAxisTitle>
       );
+
+      expect(axisRef.current.object.options.title.text).toBe(null);
     });
   });
 });
