@@ -29,13 +29,13 @@ describe('<Title />', () => {
   describe('when mounted', () => {
     it('adds a title using the Highcharts', () => {
       render(<TestTitle>My Title</TestTitle>);
-      expect(chartRef.current.options.title.text).toBe('My Title');
+      expect(chartRef.current.object.options.title.text).toBe('My Title');
     });
 
     it('should pass additional props through to Highcharts', () => {
       render(<TestTitle align="right">My Other Title</TestTitle>);
-      expect(chartRef.current.options.title.text).toBe('My Other Title');
-      expect(chartRef.current.options.title.align).toBe('right');
+      expect(chartRef.current.object.options.title.text).toBe('My Other Title');
+      expect(chartRef.current.object.options.title.align).toBe('right');
     });
   });
 
@@ -48,9 +48,9 @@ describe('<Title />', () => {
         </TestTitle>
       );
 
-      expect(chartRef.current.options.title.text).toBe('My New Title');
-      expect(chartRef.current.options.title.x).toBe(10);
-      expect(chartRef.current.options.title.y).toBe(20);
+      expect(chartRef.current.object.options.title.text).toBe('My New Title');
+      expect(chartRef.current.object.options.title.x).toBe(10);
+      expect(chartRef.current.object.options.title.y).toBe(20);
     });
   });
 
@@ -59,7 +59,7 @@ describe('<Title />', () => {
       const wrapper = render(<TestTitle>My Title</TestTitle>);
       wrapper.rerender(<TestTitle mountTitle={false}>My Title</TestTitle>);
 
-      expect(chartRef.current.options.title.text).toBe(null);
+      expect(chartRef.current.object.options.title.text).toBe(null);
     });
   });
 });
