@@ -1,77 +1,65 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
+import Highcharts from 'highcharts';
+import 'highcharts/modules/accessibility';
 
-import { createMockProvidedChart } from '../../test-utils';
+import { HighchartsChart, HighchartsProvider } from '../../../src';
 import Title from '../../../src/components/Title/Title';
-import ChartContext from '../../../src/components/ChartContext';
+import ContextSpy from '../../ContextSpy';
 
 describe('<Title />', () => {
-  let testContext;
-  let ProvidedTitle;
+  let TestTitle;
+  let chartRef;
 
   beforeEach(() => {
-    testContext = {};
-    const { chartStubs, needsRedraw } = createMockProvidedChart();
-    testContext.chartStubs = chartStubs;
-    testContext.needsRedraw = needsRedraw;
+    chartRef = {
+      current: null
+    };
 
-    ProvidedTitle = props => (
-      <ChartContext.Provider value={chartStubs}>
-        <Title {...props} />
-      </ChartContext.Provider>
+    TestTitle = ({ children, mountTitle = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          {mountTitle && <Title {...props}>{children}</Title>}
+          <ContextSpy chartRef={chartRef} />
+        </HighchartsChart>
+      </HighchartsProvider>
     );
   });
 
   describe('when mounted', () => {
-    it('adds a title using the Highcharts setTitle method', () => {
-      render(<ProvidedTitle>My Title</ProvidedTitle>);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        { text: 'My Title' },
-        null,
-        false
-      );
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledTimes(1);
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(1);
+    it('adds a title using the Highcharts', () => {
+      render(<TestTitle>My Title</TestTitle>);
+      expect(chartRef.current.options.title.text).toBe('My Title');
     });
 
-    it('should pass additional props through to Highcharts setTitle method', () => {
-      render(<ProvidedTitle align="right">My Other Title</ProvidedTitle>);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        { text: 'My Other Title', align: 'right' },
-        null,
-        false
-      );
+    it('should pass additional props through to Highcharts', () => {
+      render(<TestTitle align="right">My Other Title</TestTitle>);
+      expect(chartRef.current.options.title.text).toBe('My Other Title');
+      expect(chartRef.current.options.title.align).toBe('right');
     });
   });
 
   describe('update', () => {
     it('should use the setTitle method when the data changes', () => {
-      const wrapper = render(<ProvidedTitle>My Title</ProvidedTitle>);
+      const wrapper = render(<TestTitle>My Title</TestTitle>);
       wrapper.rerender(
-        <ProvidedTitle x={10} y={20}>
+        <TestTitle x={10} y={20}>
           My New Title
-        </ProvidedTitle>
+        </TestTitle>
       );
 
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        { x: 10, y: 20, text: 'My New Title' },
-        null,
-        false
-      );
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(2);
+      expect(chartRef.current.options.title.text).toBe('My New Title');
+      expect(chartRef.current.options.title.x).toBe(10);
+      expect(chartRef.current.options.title.y).toBe(20);
     });
   });
 
   describe('when unmounted', () => {
-    it('removes the title by setting the title to text', () => {
-      const wrapper = render(<ProvidedTitle>My Title</ProvidedTitle>);
-      wrapper.unmount();
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        { text: null },
-        null,
-        false
-      );
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(2);
+    it('removes the title by setting the title to null', () => {
+      const wrapper = render(<TestTitle>My Title</TestTitle>);
+      wrapper.rerender(<TestTitle mountTitle={false}>My Title</TestTitle>);
+
+      expect(chartRef.current.options.title.text).toBe(null);
     });
   });
 });
