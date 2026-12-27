@@ -1,77 +1,90 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import Highcharts from 'highcharts';
 import { render } from '@testing-library/react';
 
-import { createMockProvidedChart } from '../../test-utils';
-import Credits from '../../../src/components/Credits/Credits';
-import ChartContext from '../../../src/components/ChartContext';
+import { HighchartsProvider, HighchartsChart, Credits } from '../../../src';
+
+import ContextSpy from '../../ContextSpy';
 
 describe('<Credits />', () => {
-  let testContext;
+  let chartRef;
   let ProvidedCredits;
 
   beforeEach(() => {
-    testContext = {};
-    const { chartStubs } = createMockProvidedChart();
-    testContext.chartStubs = chartStubs;
+    chartRef = { current: null };
 
-    ProvidedCredits = props => (
-      <ChartContext.Provider value={chartStubs}>
-        <Credits {...props} />
-      </ChartContext.Provider>
+    ProvidedCredits = ({ mounted = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <ContextSpy chartRef={chartRef} />
+          {mounted && <Credits {...props} />}
+        </HighchartsChart>
+      </HighchartsProvider>
     );
   });
 
   describe('when mounted', () => {
-    it('add credits using the Highcharts addCredits method', () => {
+    it('sets the credits', () => {
       render(<ProvidedCredits>github.com</ProvidedCredits>);
-      expect(testContext.chartStubs.addCredits).toHaveBeenCalledWith({
-        enabled: true,
-        text: 'github.com'
-      });
-      expect(testContext.chartStubs.addCredits).toHaveBeenCalledTimes(1);
+
+      expect(chartRef.current.object.options.credits).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          text: 'github.com'
+        })
+      );
     });
 
-    it('addCreditss the credits with the passed props', () => {
+    it('sets the credits with the passed props', () => {
       render(
         <ProvidedCredits href="https://www.github.com">
           github.com
         </ProvidedCredits>
       );
-      expect(testContext.chartStubs.addCredits).toHaveBeenCalledWith({
-        enabled: true,
-        href: 'https://www.github.com',
-        text: 'github.com'
-      });
+
+      expect(chartRef.current.object.options.credits).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          href: 'https://www.github.com',
+          text: 'github.com'
+        })
+      );
     });
   });
 
-  describe('addCredits', () => {
-    it('should use the addCredits method when props change', () => {
-      const wrapper = render(
-        <ProvidedCredits href="https://www.github.com">
-          github.com
-        </ProvidedCredits>
-      );
+  it('should apply changed props when they change', () => {
+    const wrapper = render(
+      <ProvidedCredits href="https://www.github.com">
+        github.com
+      </ProvidedCredits>
+    );
 
-      wrapper.rerender(
-        <ProvidedCredits href="https://www.github.com/whawker">
-          github.com
-        </ProvidedCredits>
-      );
+    wrapper.rerender(
+      <ProvidedCredits href="https://www.github.com/whawker">
+        github.com
+      </ProvidedCredits>
+    );
 
-      expect(testContext.chartStubs.addCredits).toHaveBeenCalledWith({
-        href: 'https://www.github.com/whawker'
-      });
-    });
+    expect(chartRef.current.object.options.credits).toEqual(
+      expect.objectContaining({
+        href: 'https://www.github.com/whawker',
+        text: 'github.com'
+      })
+    );
   });
 
   describe('when unmounted', () => {
     it('should disable the Credits', () => {
       const wrapper = render(<ProvidedCredits>github.com</ProvidedCredits>);
-      wrapper.unmount();
-      expect(testContext.chartStubs.addCredits).toHaveBeenCalledWith({
-        enabled: false
-      });
+      wrapper.rerender(
+        <ProvidedCredits mounted={false}>github.com</ProvidedCredits>
+      );
+
+      expect(chartRef.current.object.options.credits).toEqual(
+        expect.objectContaining({
+          enabled: false
+        })
+      );
     });
   });
 });
