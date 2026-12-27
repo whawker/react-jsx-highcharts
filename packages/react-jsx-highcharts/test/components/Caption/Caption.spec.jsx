@@ -1,72 +1,84 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import Highcharts from 'highcharts';
 import { render } from '@testing-library/react';
 
-import { createMockProvidedChart } from '../../test-utils';
-import Caption from '../../../src/components/Caption/Caption';
-import ChartContext from '../../../src/components/ChartContext';
+import { HighchartsProvider, HighchartsChart, Caption } from '../../../src';
+
+import ContextSpy from '../../ContextSpy';
 
 describe('<Caption />', () => {
-  let testContext;
+  let chartRef;
   let ProvidedCaption;
 
   beforeEach(() => {
-    testContext = {};
-    const { chartStubs, needsRedraw } = createMockProvidedChart();
-    testContext.chartStubs = chartStubs;
-    testContext.needsRedraw = needsRedraw;
+    chartRef = { current: null };
 
-    ProvidedCaption = props => (
-      <ChartContext.Provider value={chartStubs}>
-        <Caption {...props} />
-      </ChartContext.Provider>
+    ProvidedCaption = ({ mounted = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <ContextSpy chartRef={chartRef} />
+          {mounted && <Caption {...props} />}
+        </HighchartsChart>
+      </HighchartsProvider>
     );
   });
 
   describe('when mounted', () => {
-    it('adds a caption using the Highcharts setCaption method', () => {
+    it('sets the caption', () => {
       render(<ProvidedCaption>My Caption</ProvidedCaption>);
-      expect(testContext.chartStubs.setCaption).toHaveBeenCalledWith({
-        text: 'My Caption'
-      });
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(1);
+
+      expect(chartRef.current.object.options.caption).toEqual(
+        expect.objectContaining({
+          text: 'My Caption'
+        })
+      );
     });
 
-    it('should pass additional props through to Highcharts setTitle method', () => {
+    it('sets the caption with the passed props', () => {
       render(<ProvidedCaption align="right">My Other Caption</ProvidedCaption>);
-      expect(testContext.chartStubs.setCaption).toHaveBeenCalledWith({
-        text: 'My Other Caption',
-        align: 'right'
-      });
+
+      expect(chartRef.current.object.options.caption).toEqual(
+        expect.objectContaining({
+          text: 'My Other Caption',
+          align: 'right'
+        })
+      );
     });
   });
 
   describe('update', () => {
-    it('should use the setCaption method when the data changes', () => {
+    it('should apply changed props when they change', () => {
       const wrapper = render(<ProvidedCaption>My Caption</ProvidedCaption>);
+
       wrapper.rerender(
         <ProvidedCaption x={10} y={20}>
           My New Caption
         </ProvidedCaption>
       );
 
-      expect(testContext.chartStubs.setCaption).toHaveBeenCalledWith({
-        x: 10,
-        y: 20,
-        text: 'My New Caption'
-      });
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(2);
+      expect(chartRef.current.object.options.caption).toEqual(
+        expect.objectContaining({
+          x: 10,
+          y: 20,
+          text: 'My New Caption'
+        })
+      );
     });
   });
 
   describe('when unmounted', () => {
-    it('removes the caption by setting the text to null', () => {
+    it('should remove the caption', () => {
       const wrapper = render(<ProvidedCaption>My Caption</ProvidedCaption>);
-      wrapper.unmount();
-      expect(testContext.chartStubs.setCaption).toHaveBeenCalledWith({
-        text: null
-      });
-      expect(testContext.chartStubs.setCaption).toHaveBeenCalledTimes(2);
-      expect(testContext.needsRedraw).toHaveBeenCalledTimes(2);
+
+      wrapper.rerender(
+        <ProvidedCaption mounted={false}>My Caption</ProvidedCaption>
+      );
+
+      expect(chartRef.current.object.options.caption).toEqual(
+        expect.objectContaining({
+          text: null
+        })
+      );
     });
   });
 });
