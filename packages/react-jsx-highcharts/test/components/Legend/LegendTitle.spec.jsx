@@ -1,100 +1,94 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import Highcharts from 'highcharts';
 import { render } from '@testing-library/react';
 
-import LegendTitle from '../../../src/components/Legend/LegendTitle';
-import { createMockProvidedChart } from '../../test-utils';
-import ChartContext from '../../../src/components/ChartContext';
+import { HighchartsProvider, HighchartsChart, Legend } from '../../../src';
+
+import ContextSpy from '../../ContextSpy';
 
 describe('<Legend.Title />', () => {
-  let testContext;
+  let chartRef;
   let ProvidedLegendTitle;
 
   beforeEach(() => {
-    testContext = {};
-    const { chartStubs, needsRedraw } = createMockProvidedChart();
-    testContext.chartStubs = chartStubs;
+    chartRef = { current: null };
 
-    ProvidedLegendTitle = props => (
-      <ChartContext.Provider value={chartStubs}>
-        <LegendTitle {...props} />
-      </ChartContext.Provider>
+    ProvidedLegendTitle = ({ mounted = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <ContextSpy chartRef={chartRef} />
+          {mounted && <Legend.Title {...props} />}
+        </HighchartsChart>
+      </HighchartsProvider>
     );
-    testContext.chartStubs = chartStubs;
-    testContext.needsRedraw = needsRedraw;
   });
 
   describe('when mounted', () => {
-    it('add legend using the Highcharts update method', () => {
+    it('sets the legend title', () => {
       render(<ProvidedLegendTitle>My Legend Title</ProvidedLegendTitle>);
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith(
-        {
-          legend: {
-            title: {
-              text: 'My Legend Title'
-            }
-          }
-        },
-        false
+
+      expect(chartRef.current.object.options.legend).toEqual(
+        expect.objectContaining({
+          title: expect.objectContaining({
+            text: 'My Legend Title'
+          })
+        })
       );
     });
 
-    it('updates the legend with the passed props', () => {
+    it('sets the legend title with the passed props', () => {
       render(
         <ProvidedLegendTitle style={{ color: 'red' }}>
           My Legend Title
         </ProvidedLegendTitle>
       );
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith(
-        {
-          legend: {
-            title: {
-              text: 'My Legend Title',
-              style: { color: 'red' }
-            }
-          }
-        },
-        false
-      );
+
+      const { legend } = chartRef.current.object.options;
+
+      expect(legend.title.text).toBe('My Legend Title');
+      // Highcharts merges default legend title styles into the passed style
+      expect(legend.title.style.color).toBe('red');
     });
   });
 
   describe('update', () => {
-    it('should use the update method when props change', () => {
+    it('should apply changed props when they change', () => {
       const wrapper = render(
         <ProvidedLegendTitle>My Legend Title</ProvidedLegendTitle>
       );
+
       wrapper.rerender(
         <ProvidedLegendTitle>My New Legend Title</ProvidedLegendTitle>
       );
 
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith(
-        {
-          legend: {
-            title: {
-              text: 'My New Legend Title'
-            }
-          }
-        },
-        false
+      expect(chartRef.current.object.options.legend).toEqual(
+        expect.objectContaining({
+          title: expect.objectContaining({
+            text: 'My New Legend Title'
+          })
+        })
       );
     });
   });
 
   describe('when unmounted', () => {
-    it('should disable the LegendTitle', () => {
+    it('should remove the legend title', () => {
       const wrapper = render(
         <ProvidedLegendTitle>My Legend Title</ProvidedLegendTitle>
       );
-      wrapper.unmount();
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith(
-        {
-          legend: {
-            title: {
-              text: null
-            }
-          }
-        },
-        false
+
+      wrapper.rerender(
+        <ProvidedLegendTitle mounted={false}>
+          My Legend Title
+        </ProvidedLegendTitle>
+      );
+
+      expect(chartRef.current.object.options.legend).toEqual(
+        expect.objectContaining({
+          title: expect.objectContaining({
+            text: null
+          })
+        })
       );
     });
   });
