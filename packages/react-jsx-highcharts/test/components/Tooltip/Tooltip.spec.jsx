@@ -1,69 +1,79 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import Highcharts from 'highcharts';
 import { render } from '@testing-library/react';
 
-import { Highcharts, createMockProvidedChart } from '../../test-utils';
-import Tooltip from '../../../src/components/Tooltip/Tooltip';
-import HighchartsContext from '../../../src/components/HighchartsContext';
-import ChartContext from '../../../src/components/ChartContext';
+import { HighchartsProvider, HighchartsChart, Tooltip } from '../../../src';
+
+import ContextSpy from '../../ContextSpy';
 
 describe('<Tooltip />', () => {
-  let testContext;
+  let chartRef;
   let ProvidedTooltip;
+
   beforeEach(() => {
-    testContext = {};
+    chartRef = { current: null };
 
-    const { chartStubs } = createMockProvidedChart();
-
-    testContext.chartStubs = chartStubs;
-    testContext.chart = {};
-    testContext.chartStubs.object = testContext.chart;
-    ProvidedTooltip = props => (
-      <HighchartsContext.Provider value={Highcharts}>
-        <ChartContext.Provider value={chartStubs}>
-          <Tooltip {...props} />
-        </ChartContext.Provider>
-      </HighchartsContext.Provider>
+    ProvidedTooltip = ({ mounted = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <ContextSpy chartRef={chartRef} />
+          {mounted && <Tooltip {...props} />}
+        </HighchartsChart>
+      </HighchartsProvider>
     );
   });
 
   describe('when mounted', () => {
     it('enables the tooltip', () => {
       render(<ProvidedTooltip />);
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith({
-        tooltip: { enabled: true }
-      });
+
+      expect(chartRef.current.object.options.tooltip).toEqual(
+        expect.objectContaining({
+          enabled: true
+        })
+      );
     });
 
     it('updates the chart with the passed props', () => {
       render(<ProvidedTooltip backgroundColor="red" shadow={false} />);
 
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith({
-        tooltip: { backgroundColor: 'red', enabled: true, shadow: false }
-      });
+      expect(chartRef.current.object.options.tooltip).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          backgroundColor: 'red',
+          shadow: false
+        })
+      );
     });
   });
 
   describe('update', () => {
-    it('should use the update method when props change', () => {
+    it('should apply changed props when they change', () => {
       const wrapper = render(<ProvidedTooltip selected={0} />);
+
       wrapper.rerender(<ProvidedTooltip selected={0} padding={2} />);
 
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith({
-        tooltip: { padding: 2 }
-      });
+      expect(chartRef.current.object.options.tooltip).toEqual(
+        expect.objectContaining({
+          selected: 0,
+          padding: 2,
+          enabled: true
+        })
+      );
     });
   });
 
   describe('when unmounted', () => {
     it('should disable the Tooltip', () => {
       const wrapper = render(<ProvidedTooltip />);
-      testContext.chartStubs.update.mockClear();
-      wrapper.unmount();
 
-      expect(testContext.chartStubs.update).toHaveBeenCalledTimes(1);
-      expect(testContext.chartStubs.update).toHaveBeenCalledWith({
-        tooltip: { enabled: false }
-      });
+      wrapper.rerender(<ProvidedTooltip mounted={false} />);
+
+      expect(chartRef.current.object.options.tooltip).toEqual(
+        expect.objectContaining({
+          enabled: false
+        })
+      );
     });
   });
 });
