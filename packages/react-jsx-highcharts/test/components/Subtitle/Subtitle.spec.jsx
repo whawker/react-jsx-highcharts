@@ -1,79 +1,83 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import Highcharts from 'highcharts';
 import { render } from '@testing-library/react';
 
-import { createMockProvidedChart } from '../../test-utils';
-import Subtitle from '../../../src/components/Subtitle/Subtitle';
-import ChartContext from '../../../src/components/ChartContext';
+import { HighchartsProvider, HighchartsChart, Subtitle } from '../../../src';
+
+import ContextSpy from '../../ContextSpy';
 
 describe('<Subtitle />', () => {
-  let testContext;
+  let chartRef;
   let ProvidedSubtitle;
 
   beforeEach(() => {
-    testContext = {};
-    const { chartStubs } = createMockProvidedChart();
-    testContext.chartStubs = chartStubs;
+    chartRef = { current: null };
 
-    ProvidedSubtitle = props => (
-      <ChartContext.Provider value={chartStubs}>
-        <Subtitle {...props} />
-      </ChartContext.Provider>
+    ProvidedSubtitle = ({ mounted = true, ...props }) => (
+      <HighchartsProvider Highcharts={Highcharts}>
+        <HighchartsChart>
+          <ContextSpy chartRef={chartRef} />
+          {mounted && <Subtitle {...props} />}
+        </HighchartsChart>
+      </HighchartsProvider>
     );
   });
 
   describe('when mounted', () => {
-    it('adds a subtitle using the Highcharts setTitle method', () => {
+    it('sets the subtitle', () => {
       render(<ProvidedSubtitle>My Subtitle</ProvidedSubtitle>);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledTimes(1);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        undefined,
-        { text: 'My Subtitle' },
-        false
+
+      expect(chartRef.current.object.options.subtitle).toEqual(
+        expect.objectContaining({
+          text: 'My Subtitle'
+        })
       );
     });
 
-    it('should pass additional props through to Highcharts setTitle method', () => {
+    it('sets the subtitle with the passed props', () => {
       render(
         <ProvidedSubtitle align="right">My Other Subtitle</ProvidedSubtitle>
       );
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        undefined,
-        { text: 'My Other Subtitle', align: 'right' },
-        false
+
+      expect(chartRef.current.object.options.subtitle).toEqual(
+        expect.objectContaining({
+          text: 'My Other Subtitle',
+          align: 'right'
+        })
       );
     });
   });
 
-  describe('update', () => {
-    it('should use the setTitle method when the data changes', () => {
-      const wrapper = render(<ProvidedSubtitle>My Subtitle</ProvidedSubtitle>);
-      testContext.chartStubs.setTitle.mockClear();
-      wrapper.rerender(
-        <ProvidedSubtitle x={10} y={20}>
-          My New Subtitle
-        </ProvidedSubtitle>
-      );
+  it('should apply changed props when they change', () => {
+    const wrapper = render(<ProvidedSubtitle>My Subtitle</ProvidedSubtitle>);
 
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledTimes(1);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        undefined,
-        { x: 10, y: 20, text: 'My New Subtitle' },
-        false
-      );
-    });
+    wrapper.rerender(
+      <ProvidedSubtitle x={10} y={20}>
+        My New Subtitle
+      </ProvidedSubtitle>
+    );
+
+    expect(chartRef.current.object.options.subtitle).toEqual(
+      expect.objectContaining({
+        x: 10,
+        y: 20,
+        text: 'My New Subtitle'
+      })
+    );
   });
 
   describe('when unmounted', () => {
-    it('removes the subtitle by setting the subtitle to text', () => {
+    it('should remove the subtitle', () => {
       const wrapper = render(<ProvidedSubtitle>My Subtitle</ProvidedSubtitle>);
-      testContext.chartStubs.setTitle.mockClear();
-      wrapper.unmount();
 
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledTimes(1);
-      expect(testContext.chartStubs.setTitle).toHaveBeenCalledWith(
-        undefined,
-        { text: null },
-        false
+      wrapper.rerender(
+        <ProvidedSubtitle mounted={false}>My Subtitle</ProvidedSubtitle>
+      );
+
+      expect(chartRef.current.object.options.subtitle).toEqual(
+        expect.objectContaining({
+          text: null
+        })
       );
     });
   });
